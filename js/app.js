@@ -61,6 +61,7 @@ function home() {
       ${Object.entries(LEAGUES).map(([k, L]) => `
         <a class="league" href="#/league/${k}" style="--c:${L.color}">
           <div class="li">${LEAGUE_ICONS[k]}</div>
+          <img class="orglogo" src="img/logos/${k === 'wrl' ? 'irea' : 'roborave'}.png" alt="${k === 'wrl' ? 'IREA' : 'RoboRAVE'}">
           <div class="lt"><b>${L.name}</b><small>${esc(L.full)}</small></div>
           <div class="ls">${esc(L.sub)}</div>
           <div class="ld">${esc(L.desc)}</div>
@@ -79,7 +80,7 @@ function league(k) {
   app.innerHTML = `
   <section class="page" style="--c:${L.color}">
     <nav class="top"><a href="#/" class="back">← 처음으로</a><span class="crumb">${L.name}</span></nav>
-    <h2 class="ttl">${L.name} <small>${esc(L.full)}</small></h2>
+    <h2 class="ttl">${L.name} <small>${esc(L.full)}</small><img class="orglogo inline" src="img/logos/${k === 'wrl' ? 'irea' : 'roborave'}.png" alt="${k === 'wrl' ? 'IREA' : 'RoboRAVE'}"></h2>
     <p class="lead">종목 아이콘을 누르면 규정 요약과 연습·대진표 도전 화면으로 갑니다.</p>
     <div class="grid">
       ${L.events.map(e => { const ev = EVENTS[e], dk = divOf(ev, store.get('div.' + e, null)).key; const t = T.loadT(tKey(e, dk));
