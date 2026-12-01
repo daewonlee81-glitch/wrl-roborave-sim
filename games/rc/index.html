@@ -51,6 +51,10 @@ a{color:#58a6ff}
 /* HUD */
 #hud{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:0;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
 #hud .tm{padding:6px 14px;font-weight:700;font-size:20px;min-width:62px;text-align:center;font-variant-numeric:tabular-nums}
+#hud .org{background:#fff;border-radius:8px;margin-right:8px;padding:3px 8px;display:flex;align-items:center}
+#hud .org img{height:30px;display:block}
+#overlay .logos{display:flex;gap:14px;align-items:center;margin:0 0 10px}
+#overlay .logos img{height:44px;background:#fff;border-radius:8px;padding:4px 8px}
 #hud .tA{background:var(--blue);border-radius:8px 0 0 8px}
 #hud .tB{background:var(--red);border-radius:0 8px 8px 0}
 #hud .mid{background:#0d1117ee;padding:4px 14px;text-align:center;min-width:120px}
@@ -101,6 +105,51 @@ body.client #tab-game input, body.client #tab-game select, body.client #tab-game
 </style>
 <script src="ldraw-lib.js"></script>
 <script src="default-robots.js"></script>
+<script>
+/* ===================== 언어 (한국어 / English) =====================
+   ?lang=en 이면 영어, ?lang=ko 이면 한국어. 한 번 고르면 이 브라우저에 기억됩니다 (sim.lang).
+   화면의 한국어 글자를 아래 표로 바꿔 보여 줍니다 (나중에 바뀌는 글자도 MutationObserver로 따라감). */
+(function(){
+  var q=new URLSearchParams(location.search), L=(q.get('lang')||'').toLowerCase();
+  try{ if(L==='en'||L==='ko') localStorage.setItem('sim.lang',L); else L=localStorage.getItem('sim.lang')||'ko'; }catch(e){ if(L!=='en') L='ko'; }
+  /* 대회 시뮬레이터 사이트: 언어는 사이트 공용 번역기(js/i18n.js)를 따름 — 영어는 내장 표, 그 밖은 사전 */
+  var SITE=window.WRL_I18N; if(SITE){ L=SITE.lang==='en'?'en':'ko'; document.addEventListener('DOMContentLoaded',function(){ var sw=document.querySelector('.langsw'); if(sw) sw.style.display='none'; var ls=document.getElementById('langSel'); if(ls&&ls.closest('label')) ls.closest('label').style.display='none'; }); }
+  window.__lang=L;
+  window.__setLang=function(l){ try{ localStorage.setItem('sim.lang',l); }catch(e){} var u=new URL(location.href); u.searchParams.set('lang',l); location.href=u.toString(); };
+  var KR=/[가-힣]/;
+  var P=[["상대 로봇을 경기장 밖으로 밀어내면 민 팀 실격","Pushing an opponent robot off the arena disqualifies the pushing team"],["상대 로봇 밀어내기 — ","Opponent pushed off — "],["WRL 종목 (MRC 축구 · 로봇배틀 오셀로)","WRL events (MRC Soccer · Robot Battle Othello)"],["로보레이브 SoccerBot RC","RoboRAVE SoccerBot RC"],["오셀로 로봇","Othello robot"],["⚠ 180° 돌아서 뒤쪽 노란 콘(스타트 타깃)을 경기장 밖으로 밀어내세요","⚠ Turn 180° and push the yellow cone (start target) behind you off the arena"],["180° 돌아서 로봇 앞쪽으로 콘을 밀어내세요 — 콘을 다시 놓습니다","Turn 180° and push the cone off with the front of the robot — the cone is put back"],["스타트 타깃(콘): 1:1은 가운데 원, 2:2는 위·아래 원. 시작하면 180° 돌아 로봇 앞쪽으로 밀어 경기장 밖으로 떨어뜨려야 제거 (넘어지기만 하면 미제거 · 뒤로 밀거나 돌지 않고 떨어뜨리면 콘을 다시 놓음)","Start target (cone): middle circle for 1:1, top and bottom circles for 2:2. At the start, turn 180° and push it off the arena with the front of the robot to remove it (knocked over only = not removed · pushed off backwards or without turning = the cone is put back)"],["(나)","(me)"],["D패드: ↑↓ 이동 · ←→ 포인트 턴 · 대각선 스윙턴 (기본 50%) · RT: 파워 50→100% · LT: 비상정지 · A: 슛(MRC) / 플립(오셀로) · RB: 조종 로봇 변경 · Y: 카메라 · View: 재배치 · Menu: 일시정지", "D-pad: ↑↓ move · ←→ point turn · diagonals swing turn (50% default) · RT: power 50→100% · LT: emergency stop · A: shoot (MRC) / flip (Othello) · RB: switch robot · Y: camera · View: reset positions · Menu: pause"], ["킥(슛) 모터: LT로 공을 참 — 킥 모터 −100% 150 ms 뒤 +100% 200 ms로 복귀 (킥 속도 약 3.5 m/s). WRL 페이지에는 \"공을 밀거나 잡는 장치 금지\" 문구가 있으나 운영 기준에 따라 킥 모터 허용", "Kick (shoot) motor: LT kicks the ball — kick motor −100% for 150 ms then +100% for 200 ms back (kick speed about 3.5 m/s). The WRL page says \"no devices that push or hold the ball\", but the kick motor is allowed under the operating standard"], ["스타트 타깃(콘)은 시작 위치 뒤 경기장 가장자리 원 안에 놓이며, 로봇이 회전해 쳐서 경기장 밖으로 떨어뜨려야 제거됨 (넘어지기만 하면 미제거 — 밀어서 떨어뜨리기 가능)", "The start target (cone) sits in a circle at the arena edge behind the start position; the robot must turn and knock it off the arena to remove it (knocked over only = not removed — pushing it off is fine)"], ["같은 주소를 연 기기끼리 방 코드로 연결됩니다(WebRTC 직접 연결 · 처음 연결만 PeerJS 공개 서버 사용). 학교·기관 방화벽에 따라 연결이 안 될 수 있습니다.", "Devices that open the same address connect with a room code (direct WebRTC · only the first handshake uses the public PeerJS server). School or institutional firewalls may block the connection."], ["로봇: 20 × 20 × 20 cm 이내(공차 +0.5 cm · 운영 기준, WRL 페이지 표기는 25 × 25 × 25 cm), 500 g(+3 g) 이하", "Robot: within 20 × 20 × 20 cm (tolerance +0.5 cm · operating standard; the WRL page says 25 × 25 × 25 cm), 500 g (+3 g) or less"], ["지금 화면(Claude 미리보기)은 외부 연결이 막혀 있어 온라인 대전이 되지 않습니다. 이 파일을 GitHub Pages 등에 올린 주소에서 열어 주세요.", "External connections are blocked in this view (Claude preview), so online matches do not work. Open this file from a hosted address such as GitHub Pages."], ["되어 있어 .ldr 파일을 바로 불러올 수 있습니다. 세트에 없는 부품은 자리표시 블록으로 그려지며, PC의 LDraw 폴더를 선택하면 추가로 채워집니다.", ", so .ldr files load right away. Parts not in the sets are drawn as placeholder blocks; choose an LDraw folder on your PC to fill them in."], ["새 창에 옆에서 본 중계 화면만 크게 띄웁니다. 창을 두 번째 모니터로 옮겨 전체 화면(F11)으로 쓰세요. 이 창에서 진행되는 경기가 그대로 나옵니다.", "Opens a new window showing only the large side broadcast view. Move it to a second monitor and go full screen (F11). It shows the match running in this window."], ["KRL HEAVY: 필드 400 × 200 cm, 공 140 mm / 100 g 이하, 로봇 20 × 20 × 20 cm · 1,000 g(+3 g)", "KRL HEAVY: field 400 × 200 cm, ball 140 mm / 100 g or less, robot 20 × 20 × 20 cm · 1,000 g (+3 g)"], ["키보드: W/S 전후진 · A/D 회전 · Q/E 옆이동(옴니) · Space 액션 · F 로봇 변경 · C 카메라 · R 재배치 · P 일시정지", "Keyboard: W/S forward/back · A/D turn · Q/E strafe (omni) · Space action · F switch robot · C camera · R reset positions · P pause"], ["KRL MICRO: 필드 62 × 44 cm, 공 35 mm / 30 g 이하, 로봇 5 × 5 × 5 cm · 80 g 이하, 3.7 V 이하", "KRL MICRO: field 62 × 44 cm, ball 35 mm / 30 g or less, robot 5 × 5 × 5 cm · 80 g or less, 3.7 V or less"], ["로봇: 5 × 5 × 8 cm 이내(경기 중 7 × 7 × 10 cm까지), 100 g 이하(리모컨 제외), 바퀴 구동, 무선 리모컨 조종", "Robot: within 5 × 5 × 8 cm (up to 7 × 7 × 10 cm during play), 100 g or less (excluding remote), wheel drive, wireless remote control"], ["라인: 중앙선 2.5 cm, 센터서클 Ø80 cm, 골 에어리어 50 × 120 cm(모서리 R45), 페널티 마크 골에서 100 cm", "Lines: centre line 2.5 cm, centre circle Ø80 cm, goal area 50 × 120 cm (corner R45), penalty mark 100 cm from goal"], ["스타트 박스 250 × 250 mm (중앙선에서 734 mm), 스타트 타깃 원 진영마다 3개 (뒤쪽 가장자리 가운데 · 위 · 아래)", "Start box 250 × 250 mm (734 mm from the centre line), 3 start-target circles per side (middle, top and bottom of the back edge)"], ["경기장 v2 (2026 RRK 도면): 2396 × 1196 mm 직사각형, 바깥 테두리 30 mm, 회색 바닥, 가운데 녹색 중앙선", "Arena v2 (2026 RRK drawing): 2396 × 1196 mm rectangle, 30 mm outer border, grey floor, green centre line"], ["worldrobotleague.net은 2026년 10월 상세 규정집 공개 예정이라고 안내하고 있어, 최종 규정과 다를 수 있습니다.", "worldrobotleague.net says the detailed rulebook will be published in October 2026, so this may differ from the final rules."], ["EV3 · SPIKE Prime/Essential · Robot Inventor 세트 부품(로보메이커스 캐드와 같은 라이브러리)이", "EV3 · SPIKE Prime/Essential · Robot Inventor set parts (same library as RoboMakers CAD) are"], ["슛: 킥 모터 −100 150 ms → +100 200 ms (MRC Open/LEGO만 · Micro와 로보레이브는 슛터 없음)", "Shoot: kick motor −100 150 ms → +100 200 ms (MRC Open/LEGO only · Micro and RoboRAVE have no shooter)"], ["방장 기기가 경기 규칙·물리 계산을 맡습니다. 종목·인원·로봇 모델은 방장이 정합니다. 사람이 없는 자리는 AI가 움직입니다.", "The host's device runs the rules and physics. The host picks the event, team size and robot models. Empty seats are driven by AI."], ["경기장: 약 198 × 198 × 30 cm, 70 × 70 cm 정사각 패널 5장 + 삼각 패널 4장(팔각형), PET 바닥", "Arena: about 198 × 198 × 30 cm, five 70 × 70 cm square panels + four triangle panels (octagon), PET floor"], ["원형 블록 Ø12 cm × 20 mm (25 g), 중앙 블록 12 × 12 cm × 20 mm (30 g), 양면 색이 다름", "Round blocks Ø12 cm × 20 mm (25 g), centre block 12 × 12 cm × 20 mm (30 g), a different colour on each face"], ["슈팅·그립·킥·클램핑 장치, 점착 재료, 솔레노이드 금지 · 공 부피 30%까지만 감쌀 수 있음 (시뮬레이터에서도 킥 없음)", "No shooting, gripping, kicking or clamping devices, sticky materials or solenoids · may enclose at most 30% of the ball (no kick in the simulator either)"], ["이 화면(Claude 미리보기)에서는 새 창을 열 수 없습니다. GitHub Pages 주소나 HTML 파일로 열어 주세요.", "New windows cannot be opened in this view (Claude preview). Open the GitHub Pages address or the HTML file."], ["이 화면(Claude 미리보기)에서는 외부 연결이 막혀 있습니다. GitHub Pages 등에 올린 주소에서 열어 주세요.", "External connections are blocked in this view (Claude preview). Open it from a hosted address such as GitHub Pages."], ["로봇: 20 × 20 × 20 cm 이내(LEGO는 경기 중 25 × 25 cm까지), 1,000 g 이하, 바퀴 구동만", "Robot: within 20 × 20 × 20 cm (LEGO up to 25 × 25 cm during play), 1,000 g or less, wheel drive only"], ["색에 관계없이 모든 오셀로 판을 뒤집을 수 있음 · 판은 가벼워(원판 25 g, 가운데 판 30 g) 로봇으로 쉽게 밀림", "Any block can be flipped regardless of colour · blocks are light (round 25 g, centre 30 g) and easily pushed"], ["경기장에 벽 없음 · 로봇이 떨어지면 패배 · 오셀로 판을 바닥으로 떨어뜨려도(색 관계없이, 마지막으로 민 팀) 패배", "No walls · a robot that falls off loses · knocking a block off the arena also loses (any colour; the team that last pushed it)"], ["MRC 축구 · 로보레이브 SoccerBot RC · 로봇배틀 오셀로 (worldrobotleague.net 규칙)", "MRC Soccer · RoboRAVE SoccerBot RC · Robot Battle Othello (worldrobotleague.net rules)"], ["카메라 전환 / 직접 선택 (우리 골대 뒤, 탑, 중계(옆), 조종석, 추적, 자유) · V: 중계 화면 켜기/끄기", "Switch camera / pick directly (behind our goal, top, broadcast (side), driver seat, follow, free) · V: broadcast view on/off"], ["필드: 녹색 카펫 2.0 × 4.2 m (평평한 2.4 × 4.8 m 영역 안), 사이드라인에 약 10 cm 턱", "Field: green carpet 2.0 × 4.2 m (inside a flat 2.4 × 4.8 m area), about a 10 cm lip along the sidelines"], ["시간 종료 시 내 색 블록 1개 = 1점 · 동점이면 1분 골든포인트 → 경고 수 → 로봇 총무게 → 팀 나이", "At time: 1 point per block in your colour · ties: 1-minute golden point → warnings → total robot weight → team age"], ["로봇: 팀당 RC 로봇 2대, 15 × 15 × 15 cm (공차 없음), 800 g 클래스, 배터리 전원만", "Robots: 2 RC robots per team, 15 × 15 × 15 cm (no tolerance), 800 g class, battery power only"], ["아래 스위치를 켜야 컨트롤러 입력이 시뮬레이터에 연결됩니다(화면 왼쪽 아래 스위치 · G 키로도 전환).", "Turn on the switch below to connect controller input to the simulator (also the switch at the bottom left of the screen, or the G key)."], ["조종: MRC와 같은 Pybricks 코드식 바퀴 제어(D패드 · RT 파워 100/50), 슛터 없음", "Control: same Pybricks-code wheel control as MRC (D-pad · RT power 100/50), no shooter"], ["점수는 바닥에 평평하게 붙은 판만 인정 — 다른 판 위에 겹치거나 로봇 플리퍼 위에 올라온 판은 불인정", "Only blocks lying flat on the floor score — blocks on top of other blocks or on a robot's flipper do not count"], ["상대 로봇 밀기·잡기·당기기·들기·뒤집기 금지, 회전·드럼형 무기 금지 · 이동 중 기본 블로킹은 허용", "No pushing, grabbing, pulling, lifting or flipping the opponent robot; no rotary or drum weapons · basic blocking while moving is allowed"], ["플리퍼 90° / 45° / 16° — 누르는 동안 홀드, 떼면 0°(바닥)로 복귀 · 주행과 동시에", "Flipper 90° / 45° / 16° — held while pressed, returns to 0° (floor) on release · works while driving"], ["그 밖의 규칙(11개 블록, 2분, 콜드게임, 골든포인트, 링아웃, 스탠딩다운)은 경기장 v1과 같음", "Other rules (11 blocks, 2 minutes, called game, golden point, ring-out, standing-down) are the same as arena v1"], ["뒤집는 기구는 규정에 없어 로봇 앞 10 cm 이내 블록을 액션 버튼(A/Space)으로 뒤집는 방식", "The rules do not define a flipping mechanism, so the action button (A/Space) flips a block within 10 cm in front of the robot"], ["경기: 최대 3분 = 전·후반 각 90초, 하프타임 진영 교체 30초 이내 · 연장/타임아웃 없음", "Match: up to 3 minutes = two 90-second halves, switch sides at half-time within 30 seconds · no overtime/time-outs"], ["5초 룰: 로봇끼리 엉켜 못 움직이거나 공이 모서리에 끼면 5초 후 공 중앙 · 로봇 시작 위치로", "5-second rule: if robots are tangled or the ball is stuck in a corner, after 5 seconds the ball goes to the centre and robots to their start positions"], ["원판 블록 Ø120 mm: 진영마다 5개가 중앙선에서 240 mm 떨어진 곳에 세로로 맞닿아 놓임", "Round blocks Ø120 mm: 5 per side, touching in a column 240 mm from the centre line"], ["도면 PDF(2026_RRK_Othello_Arena_2396x1196)에서 치수를 그대로 가져옴", "Dimensions taken directly from the drawing PDF (2026_RRK_Othello_Arena_2396x1196)"], ["종목·설정은 방장이 정합니다. 로봇 모델 탭에서 파일을 고르면 내 로봇 모델을 방장에게 보냅니다.", "The host sets the event and settings. Choosing a file in the Robot model tab sends your robot model to the host."], ["경기: 3 대 3, 전·후반 각 2분, 하프타임 최대 1분 · 제한 시간 내 득점이 많은 팀 승", "Match: 3 vs 3, two 2-minute halves, half-time up to 1 minute · most goals in time wins"], ["연결됩니다. 내 로봇 1대를 조종하고, 상대 팀과 우리 팀의 나머지 로봇은 AI가 움직입니다.", "to connect. You drive one robot; the opposing team and the rest of your team are driven by AI."], ["진영 막대: 20 × 498 mm 바닥 표시, 원판 바깥쪽 (중앙선에서 300~320 mm)", "Side bar: 20 × 498 mm floor marking, outside the blocks (300–320 mm from the centre line)"], ["스타트 타깃(콘): 1:1은 가운데 원, 2:2는 위·아래 원. 넘어뜨리거나 떨어뜨리면 제거", "Start target (cone): middle circle for 1:1, top and bottom circles for 2:2. Removed when knocked over or off"], ["스탠딩다운: 5초 넘게 멈추면 선언, 5카운트 안에 회복 못 하면 KO패 (2:2 제외)", "Standing-down: declared after more than 5 s without moving; KO loss if not recovered within a 5-count (not in 2:2)"], ["공 75 mm / 40 g 이하 · 로봇 20 × 20 × 20 cm, 500 g 이하", "Ball 75 mm / 40 g or less · robot 20 × 20 × 20 cm, 500 g or less"], ["킥오프(시작·후반·득점 후): 각 팀 로봇 2대를 자기 진영 두 모서리에, 공은 중앙", "Kick-off (start, 2nd half, after a goal): each team's 2 robots in the two corners of their half, ball in the centre"], ["\"자기 블록 낙하\": 내 색 블록을 내 로봇이 마지막으로 건드려 떨어뜨린 경우로 해석", "\"Own block falls off\": interpreted as a block in your colour knocked off after your robot touched it last"], ["(EV3 · SPIKE · Robot Inventor 세트 부품, 로보메이커스 캐드)", "(EV3 · SPIKE · Robot Inventor set parts, RoboMakers CAD)"], ["파워 조절 — 누르는 깊이만큼 50% → 100% (RT만으로는 움직이지 않음)", "Power — 50% → 100% by how far it is pressed (RT alone does not move the robot)"], ["좌 100 · 우 50 / 좌 50 · 우 100 (후진은 −100 · −50)", "Left 100 · right 50 / left 50 · right 100 (reverse: −100 · −50)"], ["반칙·킥오프·재개 규정은 MRC 페이지에 없어 KRL 방식(센터 킥오프)을 사용", "Foul, kick-off and restart rules are not on the MRC page, so the KRL method (centre kick-off) is used"], ["경기장 높이 30 cm(링아웃 가능), 바깥 테두리 30 mm도 바닥면으로 가정", "Arena 30 cm high (ring-out possible); the 30 mm outer border is assumed to be floor"], ["경기: 1:1 또는 2:2, 2분 · 11개 모두 내 색으로 만들면 콜드게임 승", "Match: 1:1 or 2:2, 2 minutes · turning all 11 to your colour is a called-game win"], ["스타트 타깃(노란 콘)을 먼저 치우기 전에 블록·상대 로봇과 접촉하면 즉시 실격", "Touching a block or the opponent robot before removing the start target (yellow cone) is an immediate disqualification"], ["누르는 동안 파워 100, 떼면 50 — 모터가 가속해서 속도가 서서히 올라감", "Power 100 while held, 50 when released — motors accelerate so speed builds gradually"], ["부품 데이터: LDraw.org Parts Library (CC BY 4.0)", "Part data: LDraw.org Parts Library (CC BY 4.0)"], ["주행 (아케이드·분리형·탱크·RC카). 옴니: 왼스틱 이동 · 오른스틱 회전", "Drive (arcade · split · tank · RC car). Omni: left stick move · right stick turn"], ["경기장 패널 5+4장 → 한 변 66 cm 팔각형(폭 198 cm)으로 환산", "5+4 arena panels → converted to an octagon with 66 cm sides (198 cm wide)"], ["⚠ 제자리 회전으로 뒤쪽 노란 콘(스타트 타깃)을 경기장 밖으로 떨어뜨리세요", "⚠ Turn in place and knock the yellow cone (start target) behind you off the arena"], ["대회 방식 (D패드 50% · RT 파워 50→100% · LT 비상정지)", "Competition (D-pad 50% · RT power 50→100% · LT emergency stop)"], ["골대: 80 × 40 × 40 cm (W×H×D), ½인치 PVC 파이프", "Goals: 80 × 40 × 40 cm (W×H×D), ½-inch PVC pipe"], ["공은 부피의 30%까지만 감쌀 수 있음 · 공을 잡거나 붙드는 구조 금지", "May enclose at most 30% of the ball · no structures that grab or hold the ball"], ["골대 크기·팀 인원이 페이지에 없어 골 폭 40 cm, 2 대 2로 가정", "Goal size and team size are not on the page, so a 40 cm goal and 2 vs 2 are assumed"], ["가운데 판 20 × 120 mm (빨강/파랑 양면), 중앙에 세워져 있음", "Centre block 20 × 120 mm (red/blue faces), standing at the centre"], ["포인트 턴 — 로봇 중심에서 제자리 회전 (파워를 올려도 제자리 회전)", "Point turn — spin in place about the robot centre (still in place at higher power)"], ["이 화면에서는 게임패드 API가 차단됨 — HTML 파일로 열어 주세요", "The Gamepad API is blocked in this view — open the HTML file instead"], ["경기: 전·후반 3분(2~5분 조정 가능), 10점 도달 시 콜드게임", "Match: two 3-minute halves (adjustable 2–5 min), called game at 10 goals"], ["2.4 × 4.8 m 바깥 경계는 로봇이 나가지 않도록 턱으로 처리", "The 2.4 × 4.8 m outer boundary is a lip so robots cannot leave"], ["필드 140 × 100 cm, 벽 높이는 골대 높이의 50~100%", "Field 140 × 100 cm, wall height 50–100% of goal height"], ["로보레이브 SoccerBot RC (ES/MS/HS · 800 g)", "RoboRAVE SoccerBot RC (ES/MS/HS · 800 g)"], ["필드 1.20 × 1.80 m, 골 폭 0.50 m (공차 ±5%)", "Field 1.20 × 1.80 m, goal width 0.50 m (tolerance ±5%)"], ["사이드라인과 골라인에 벽(높이 5 cm로 가정) — 골 입구만 열림", "Walls along sidelines and goal lines (assumed 5 cm high) — only the goal mouths are open"], ["미션 블록 11개: 내 진영 5 · 상대 진영 5 · 중앙 중립 1", "11 mission blocks: 5 on your side · 5 on the opponent's side · 1 neutral in the centre"], ["파워 50% → 100% (power = 0.5 + RT/200)", "Power 50% → 100% (power = 0.5 + RT/200)"], ["골라인(엔드라인)에도 높이 10 cm 벽 설치 — 골 입구만 열림", "10 cm walls along the goal (end) lines too — only the goal mouths are open"], ["KRL 규정집(Ver 24.09.24) — 적용 여부는 추후 확정", "KRL rulebook (Ver 24.09.24) — whether it applies will be decided later"], ["AI 로봇도 같은 속도 상한을 씁니다(실력 값만큼 비율 적용).", "AI robots use the same speed limit (scaled by their skill value)."], ["(LDraw / Studio·LeoCAD·LDCad 내보내기),", "(LDraw / Studio·LeoCAD·LDCad export),"], ["drive(0, 0) — 가속도 4000 mm/s²로 즉시 정지", "drive(0, 0) — immediate stop at 4000 mm/s²"], ["MRC 축구: 슛 (킥 모터) · 오셀로: 블록 뒤집기 (플립)", "MRC soccer: shoot (kick motor) · Othello: flip block"], ["MRC 축구 · 로보레이브 사커 (Pybricks 코드와 동일)", "MRC soccer · RoboRAVE soccer (same as Pybricks code)"], ["골대 크기가 규정에 없어 폭 15 cm · 높이 5 cm로 가정", "Goal size is not in the rules, so 15 cm wide · 5 cm high is assumed"], ["예선 승점: 승 3 · 무 1 · 패 0 / 본선 동점은 골든골", "Qualifying points: win 3 · draw 1 · loss 0 / finals ties go to golden goal"], ["팝업이 차단되었습니다. 주소창 오른쪽에서 팝업을 허용해 주세요.", "Pop-up blocked. Allow pop-ups from the right side of the address bar."], ["제자리 회전 (최고 회전 = 최고 속도 ÷ 바퀴 간격의 절반)", "Turn in place (max turn = top speed ÷ half the wheel spacing)"], ["(예전) 대회 방식 — 조작 방식 목록에서 다른 방식 선택 시", "(Legacy) competition scheme — when another scheme is picked in the control scheme list"], ["⚠ 먼저 뒤쪽 지정 원의 노란 콘(스타트 타깃)을 쓰러뜨리세요", "⚠ First knock over the yellow cone (start target) in the circle behind you"], ["자유 카메라: 마우스 드래그 회전, 휠 확대, 우클릭 이동.", "Free camera: drag to rotate, wheel to zoom, right-drag to pan."], ["공을 지름의 50% 넘게 가두거나 로봇 위에 올려 운반 금지", "No trapping more than 50% of the ball's diameter or carrying it on top of the robot"], ["꺼짐. 토글을 켜면 컨트롤러 입력이 내 로봇에 연결됩니다.", "Off. Turn on the toggle to connect controller input to your robot."], ["크기가 2 m를 넘습니다 — STL 단위 설정을 확인하세요", "Larger than 2 m — check the STL units setting"], ["대회연습용 조종 시뮬레이터 · WRL / RoboRAVE", "Competition Practice Driving Simulator · WRL / RoboRAVE"], ["센터서클 킥오프, 반칙 시 프리킥·페널티킥, 드롭볼 재개", "Centre-circle kick-off, free kick / penalty kick for fouls, drop-ball restart"], ["로봇배틀 오셀로 · 경기장 v2 (2396 × 1196)", "Robot Battle Othello · arena v2 (2396 × 1196)"], ["블록은 처음에 각 진영 팀 색, 중앙 블록은 중립(흰색)", "Blocks start in each side's team colour; the centre block is neutral (white)"], ["공: Ø42.67 mm, 45.93 g (골프공 규격)", "Ball: Ø42.67 mm, 45.93 g (golf ball)"], ["— 블루투스 페어링을 확인하고 버튼을 한 번 누르세요.", "— check Bluetooth pairing and press a button once."], ["플리퍼: C 모터 축으로 회전 (시작 시 바닥에 닿음)", "Flipper: rotates on the C motor axle (touches the floor at start)"], ["꺼짐. 토글을 켜고 컨트롤러 버튼을 한 번 누르세요.", "Off. Turn on the toggle and press a controller button once."], ["오셀로 (OT 로봇 Pybricks 프로그램과 동일)", "Othello (same as the OT robot Pybricks program)"], ["전후·회전에 파워를 절반씩 → 안쪽 바퀴 정지 스윙턴", "Half power to drive and half to turn → swing turn with inner wheel stopped"], ["스윙턴 — 안쪽 바퀴를 축으로 바깥 바퀴만 돌며 회전", "Swing turn — pivot on the inner wheel, only the outer wheel drives"], ["비상정지 (누르는 동안 즉시 정지, 다른 입력 무시)", "Emergency stop (stops at once while held, ignores other input)"], ["MRC 축구 · Open Hardware / LEGO", "MRC Soccer · Open Hardware / LEGO"], ["여기에 LDR / MPD / STL 파일을 놓으세요", "Drop an LDR / MPD / STL file here"], ["RC카 (RT 전진 · LT 후진 · 왼스틱 조향)", "RC car (RT forward · LT reverse · left stick steer)"], ["📺 중계 전용 창 열기 (프로젝터·두 번째 모니터)", "📺 Open broadcast window (projector / second monitor)"], ["공: 3호 축구공 약 Ø14 cm, 200 g 이하", "Ball: size 3 soccer ball about Ø14 cm, 200 g or less"], ["재시작 30초 초과 지연 등은 상대 득점 또는 실격", "Delaying a restart by more than 30 seconds etc. gives the opponent a goal or disqualification"], ["동점 — 판정: 경고 수 → 로봇 무게 → 팀 나이", "Tie — decision: warnings → robot weight → team age"], ["왼쪽 바퀴만 / 오른쪽 바퀴만 (반대쪽 브레이크)", "Left wheel only / right wheel only (other side brakes)"], ["경고: 첫 번째는 구두, 이후 누적마다 상대 1점", "Warnings: the first is verbal, each later one gives the opponent 1 point"], ["(표준 매핑이 아니면 버튼 배치가 다를 수 있음)", "(button layout may differ if the mapping is not standard)"], ["DriveBase 전진 / 후진 — 기본 50%", "DriveBase forward / back — 50% default"], ["포인트 턴 (좌 +파워 · 우 −파워 / 반대)", "Point turn (left +power · right −power / reverse)"], ["MRC 축구 · KRL BASIC (참고 규정)", "MRC Soccer · KRL BASIC (reference rules)"], ["MRC 축구 · KRL HEAVY (참고 규정)", "MRC Soccer · KRL HEAVY (reference rules)"], ["MRC 축구 · KRL MICRO (참고 규정)", "MRC Soccer · KRL MICRO (reference rules)"], ["실격 규정 판정 (스타트 타깃·스탠딩다운 등)", "Judge disqualifications (start target, standing-down, etc.)"], ["필드: 38 × 64 cm 카펫, 5 cm 벽", "Field: 38 × 64 cm carpet, 5 cm walls"], ["공: 탁구공 또는 미니 축구공 Ø31.5 mm", "Ball: table-tennis ball or mini soccer ball Ø31.5 mm"], ["연결 대기 — 컨트롤러 버튼을 한 번 누르세요", "Waiting — press a controller button once"], ["로봇 칸을 선택하고 파일을 고르거나, 화면에", "Select a robot slot and choose a file, or"], ["골대 80 cm 폭(MRC와 동일)으로 가정", "Goal assumed 80 cm wide (same as MRC)"], ["로봇 기본 크기 15 × 15 × 15 cm", "Default robot size 15 × 15 × 15 cm"], ["2:2는 스타트 박스 위·아래로 나란히 출발", "In 2:2, robots start side by side above and below the start box"], ["Micro 로봇에는 슛터(킥 모터)가 없음", "Micro robots have no shooter (kick motor)"], ["왼쪽 = 빨강 진영, 오른쪽 = 파랑 진영", "Left = red side, right = blue side"], ["진영 막대는 바닥에 칠한 표시 (턱 없음)", "Side bars are painted floor markings (no lip)"], ["방을 찾지 못했습니다. 코드를 확인하세요.", "Room not found. Check the code."], ["분리형 (왼스틱 전후 + 오른스틱 회전)", "Split (left stick drive + right stick turn)"], ["로봇배틀 오셀로 · 경기장 v1 (팔각)", "Robot Battle Othello · arena v1 (octagon)"], ["🎮 컨트롤러 감지됨 — 토글을 켜서 연결", "🎮 Controller detected — turn on the toggle to link"], ["골대 폭 15 cm, 2 대 2로 가정", "Goal 15 cm wide, 2 vs 2 assumed"], ["📺 중계 — 대회연습용 조종 시뮬레이터", "📺 Broadcast — Competition Practice Driving Simulator"], ["온라인 대전 (다른 PC · 태블릿)", "Online match (other PCs · tablets)"], ["경기: 3 대 3, 전·후반 각 2분", "Match: 3 vs 3, two 2-minute halves"], ["공이 필드를 벗어나면 경기 시계 정지", "The match clock stops when the ball leaves the field"], ["개는 AI(설정에 따라)가 움직입니다", " are driven by AI (per settings)"], ["시뮬레이터 처리 (규정에 없는 부분)", "Simulator handling (not covered by the rules)"], ["컨트롤러 ↔ 시뮬레이터 연결 (G)", "Controller ↔ simulator link (G)"], ["전진 / 후진 — 기본 50% 파워", "Forward / back — 50% power default"], ["내 로봇 모델을 방장에게 보냈습니다", "Sent my robot model to the host"], ["를 PC에 블루투스로 페어링한 뒤", ": pair it with your PC over Bluetooth, then"], ["일시정지는 방장만 할 수 있습니다", "Only the host can pause"], ["재배치 · 일시정지 · 설정 패널", "Reset positions · pause · settings panel"], ["탱크 (양 스틱 = 좌/우 바퀴)", "Tank (sticks = left/right wheels)"], ["작은 중계 화면 계속 표시 (V)", "Always show small broadcast view (V)"], ["좌·우 모터 파워로 전진 / 후진", "Forward / back with left/right motor power"], ["PeerJS를 불러오지 못했습니다", "Could not load PeerJS"], ["공 정지 6초 → 드롭볼(재배치)", "Ball still for 6 s → drop ball (reset)"], ["재배치는 방장만 할 수 있습니다", "Only the host can reset positions"], ["조종 로봇 시점 ↔ 이전 카메라", "Driven robot's view ↔ previous camera"], ["왼쪽 / 오른쪽 옆이동 (옴니)", "Strafe left / right (omni)"], ["전·후반 3분, 10점 콜드게임", "Two 3-minute halves, called game at 10 goals"], ["컨트롤러 버튼을 한 번 누르세요", "Press a controller button once"], ["11개 모두 뒤집기 (콜드게임)", "All 11 flipped (called game)"], ["골든골 / 골든포인트 (본선)", "Golden goal / golden point (finals)"], ["컨트롤러 연결 해제 — 키보드", "Controller unlinked — keyboard"], ["형상이 너무 커서 일부만 표시", "shape too large, partly shown"], ["아무 버튼이나 한 번 누르면", "press any button once"], ["일시정지 / 하프타임 넘기기", "Pause / skip half-time"], ["D패드 대각선 ↖ ↗ ↙ ↘", "D-pad diagonals ↖ ↗ ↙ ↘"], ["키보드 (컨트롤러 없을 때)", "Keyboard (without a controller)"], ["우리 골대 뒤 (전체 필드)", "Behind our goal (whole field)"], ["먼저 컨트롤러 연결을 켜세요", "Turn on the controller link first"], ["대회연습용 조종 시뮬레이터", "Competition Practice Driving Simulator"], ["자유 연습 (시간 무제한)", "Free practice (no time limit)"], ["선택한 칸에 파일 불러오기", "Load file into selected slot"], ["LDraw 부품 라이브러리", "LDraw parts library"], ["부품 파일(.dat) 추가", "Add part files (.dat)"], ["필드 기준 (조종자 시점)", "Field-relative (driver view)"], ["터치 조종 버튼 (태블릿)", "Touch control buttons (tablet)"], ["정밀 모드 (속도 40%)", "Precision mode (40% speed)"], ["조종할 우리 팀 로봇 변경", "Switch which of my team's robots I drive"], ["MRC 축구 · Micro", "MRC Soccer · Micro"], ["골 깊이 12 cm로 가정", "Goal depth assumed 12 cm"], ["LDraw 내용이 없습니다", "No LDraw content"], ["조종석 (내 진영 사이드)", "Driver seat (my side)"], ["꺼짐 — 키보드 사용 중", "Off — using keyboard"], ["(바이너리/ASCII).", "(binary/ASCII)."], ["컨트롤러 연결 켜기/끄기", "Controller link on/off"], ["자동 (처음 감지된 것)", "Auto (first detected)"], ["아케이드 (왼스틱 하나)", "Arcade (left stick only)"], ["클릭: 큰 화면과 바꾸기", "Click: swap with main view"], ["드롭볼 — 공 정지 6초", "Drop ball — ball still for 6 s"], ["스타트 타깃 전 접촉 —", "Contact before start target —"], ["동점 — 1분 골든포인트", "Tie — 1-minute golden point"], ["에 이 코드를 넣으세요.", "."], ["방장과 연결이 끊겼습니다", "Disconnected from the host"], ["— 방을 찾지 못했습니다", "— room not found"], ["컨트롤러가 아직 없습니다", "No controller yet"], ["엑스박스 컨트롤러 연결", "Connect Xbox controller"], ["스터드 생략 (가볍게)", "Skip studs (lighter)"], ["하프타임 1분으로 가정", "Half-time assumed to be 1 minute"], ["하프타임 · 진영 교체", "Half-time · switch sides"], ["연결 서버에 접속 중…", "Connecting to the server…"], ["cm (길이×폭×높이)", "cm (length×width×height)"], ["개 (자리표시 블록):", " (placeholder blocks):"], ["우리 팀 나머지 로봇", "Rest of my team"], ["경기 시작 / 재시작", "Start / restart match"], ["재배치 (심판 리셋)", "Reset positions (referee reset)"], ["LDraw 폴더 선택", "Choose LDraw folder"], ["D패드 ↗ ↖ ↘ ↙", "D-pad ↗ ↖ ↘ ↙"], ["방 코드를 입력하세요", "Enter a room code"], ["설정 패널 (Tab)", "Settings panel (Tab)"], ["스타트 타깃 제거 ✓", "Start target removed ✓"], ["시간 종료 — 무승부", "Time up — draw"], ["(실시간 채널 없음)", "(no real-time channel)"], ["나감 — AI로 전환", "left — switched to AI"], ["정지 (드릴 연습)", "Stopped (drill practice)"], ["우리 팀 AI 실력", "Teammate AI skill"], ["차동 (2륜/4륜)", "Differential (2WD/4WD)"], ["5초 룰 자동 판정", "Auto-judge 5-second rule"], ["Z (CAD 기본)", "Z (CAD default)"], ["컨트롤러 연결 끊김", "Controller disconnected"], ["플리퍼 50% 속도", "Flipper at 50% speed"], ["B (누르는 동안)", "B (held)"], ["방 만들기 (방장)", "Create room (host)"], ["🎮 컨트롤러 연결됨", "🎮 Controller connected"], ["아웃 — 시계 정지", "Out — clock stopped"], ["5초 룰 — 재배치", "5-second rule — reset"], ["오셀로 판 낙하 —", "Block fell off —"], ["무승부 (승점 1)", "Draw (1 point)"], ["— 다시 시도하세요", "— please try again"], ["빈 자리가 없습니다", "No empty seats"], ["모델 불러오는 중…", "Loading model…"], ["엑스박스 컨트롤러", "Xbox controller"], ["내가 조종할 로봇", "Robot I drive"], ["라이브러리: 없음", "Library: none"], ["LT (누른 채)", "LT (held)"], ["D패드 ↑ / ↓", "D-pad ↑ / ↓"], ["D패드 ← / →", "D-pad ← / →"], ["D패드 → / ←", "D-pad → / ←"], ["좌회전 / 우회전", "Turn left / right"], ["Xbox 컨트롤러", "Xbox controller"], ["오셀로 판 낙하!", "Block fell off!"], ["🥅 우리 골대 뒤", "🥅 Behind our goal"], ["🌐 방장 · 코드", "🌐 Host · code"], ["⟳ 앞방향 90°", "⟳ Forward 90°"], ["기본 오셀로 로봇", "Default Othello robot"], ["📺 중계 (옆)", "📺 Broadcast (side)"], ["종목 / 디비전", "Event / division"], ["상대 AI 실력", "Opponent AI skill"], ["옴니 / 메카넘", "Omni / mecanum"], ["무승부 (예선)", "Draw (qualifying)"], ["끌어다 놓으세요", "drag it onto the screen"], ["STL 위쪽 축", "STL up axis"], ["사용할 컨트롤러", "Controller to use"], ["옴니 이동 기준", "Omni movement frame"], ["조종 로봇 변경", "Switch robot"], ["스탠딩다운 KO", "Standing-down KO"], ["동점 — 골든골", "Tie — golden goal"], ["자유 (마우스)", "Free (mouse)"], ["🌐 참가 중 ·", "🌐 Joined ·"], ["온라인 → 참가", "Online → Join"], ["2:2 (페어)", "2:2 (pair)"], ["불러오기 실패:", "Load failed:"], ["파워 100%", "Power 100%"], ["클릭해서 시작", "Click to start"], ["팀당 로봇 수", "Robots per team"], ["내 로봇 성능", "My robot performance"], ["모델 불러오기", "Load model"], ["컨트롤러 연결", "Controller link"], ["D패드 ↑ ↓", "D-pad ↑ ↓"], ["D패드 → ←", "D-pad → ←"], ["D패드 대각선", "D-pad diagonals"], ["양쪽 브레이크", "Brake both sides"], ["전진 / 후진", "Forward / back"], ["참가 완료 —", "Joined —"], ["로봇 낙하 —", "Robot fell off —"], ["스탠딩다운 —", "Standing-down —"], ["내 로봇 추적", "Follow my robot"], ["· 시계 정지", "· clock stopped"], ["다른 기기에서", "On the other device, enter this code in"], ["· 내 자리:", "· my seat:"], ["✓ 규정 이내", "✓ within limits"], ["기본 모델 ·", "Default model ·"], ["팀 전체 적용", "Apply to whole team"], ["불러오기 실패", "Load failed"], ["🎮 컨트롤러", "🎮 Controller"], ["STL 단위", "STL units"], ["진동 테스트", "Rumble test"], ["진동 피드백", "Rumble feedback"], ["D패드 놓음", "D-pad released"], ["카메라 전환", "Switch camera"], ["슛 / 플립", "Shoot / flip"], ["골든포인트!", "Golden point!"], ["점 콜드게임", " pts called game"], ["로봇 낙하!", "Robot fell off!"], ["심판 재배치", "Referee reset"], ["⏸ 일시정지", "⏸ Paused"], ["■ 비상정지", "■ Emergency stop"], ["(방장) —", "(host) —"], ["연결 오류:", "Connection error:"], ["규칙 출처:", "Rules source:"], ["양 팀 적용", "Apply to both teams"], ["모델 적용:", "Model applied:"], ["라이브러리:", "Library:"], ["로봇 모델", "Robot model"], ["구동 방식", "Drive type"], ["최고 속도", "Top speed"], ["회전 속도", "Turn speed"], ["경기 방식", "Match format"], ["후반 시작", "Start 2nd half"], [". 지원:", ". Supported:"], ["(G 키)", "(G key)"], ["조작 방식", "Control scheme"], ["로봇 기준", "Robot-relative"], ["중계 화면", "Broadcast view"], ["다른 방식", "Other schemes"], ["왼쪽 스틱", "Left stick"], ["정밀 모드", "Precision mode"], ["방 만들기", "Create room"], ["예: 대원", "e.g. Daewon"], ["대회 방식", "Competition"], ["(감지됨:", "(detected:"], ["연결 대기", "Waiting"], ["골든포인트", "Golden point"], ["시간 종료", "Time up"], ["전반 종료", "End of 1st half"], ["경기 종료", "Match over"], ["자유 연습", "Free practice"], ["경기 2분", "2-minute match"], ["연결 중…", "Connecting…"], ["(공차 +", "(tolerance +"], ["기본 모델", "Default model"], ["없는 부품", "Missing parts"], ["슛/플립", "Shoot/Flip"], ["상대 팀", "Opposing team"], ["동점 시", "On a tie"], ["일시정지", "Pause"], ["로봇 칸", "Robot slots"], ["내 이름", "My name"], ["참가하기", "Join"], ["방 코드", "Room code"], ["희망 팀", "Preferred team"], ["참가 중", "Joined"], ["참가 —", "joined —"], ["오프라인", "Offline"], ["연결됨:", "Connected:"], ["아케이드", "Arcade"], ["골든골!", "Golden goal!"], ["스타트!", "Start!"], ["골! (", "Goal! ("], ["⚽ 골!", "⚽ Goal!"], ["5초 룰", "5-second rule"], ["5카운트", "5-count"], ["하프타임", "Half-time"], ["· 팀원", "· Teammates"], ["· 파워", "· Power"], ["플레이어", "Player"], ["· 접속", "· connected"], ["· 지연", "· latency"], ["빈 자리", "Empty seats:"], ["⚠ 규정", "⚠ over the"], ["개 등록", " registered"], ["+ 추가", "+ added"], ["· 상대", "· Opponents"], ["온라인", "Online"], ["내 팀", "My team"], ["재배치", "Reset positions"], ["데드존", "Dead zone"], ["나가기", "Leave"], ["분리형", "Split"], ["RC카", "RC car"], ["매핑:", "Mapping:"], ["비표준", "non-standard"], ["시작!", "Go!"], ["골든골", "Golden goal"], ["무승부", "Draw"], ["게스트", "Guest"], ["— 방", "— room"], ["출처:", "Source:"], ["삼각형", "triangles"], ["전반", "1st half"], ["경기", "Match"], ["조작", "Controls"], ["규칙", "Rules"], ["블루", "Blue"], ["레드", "Red"], ["가속", "Acceleration"], ["내장", "built in"], ["크기", "Size"], ["작게", "Small"], ["보통", "Medium"], ["크게", "Large"], ["참가", "Join"], ["상태", "Status"], ["탱크", "Tank"], ["아웃", "Out"], ["패배", "loses"], ["실격", "disqualified"], ["승리", "wins"], ["재개", "Resume"], ["탑뷰", "Top view"], ["후반", "2nd half"], ["나:", "Me:"], ["초과", "limit"], ["상대", "Opponents"], ["정지", "Stopped"], ["준비", "Ready"], ["중계", "Broadcast"], ["속도", "Speed"], ["부품", "Parts"], ["파일", "File"], ["기본", "Default"], ["자동", "Auto"]], EX={"나": "ME", "대": "vs", "개": "", "명": "", "초": "s", "번": ""}, RX=[["(\\d+)\\s*번 로봇", "Robot $1"], ["(\\d+)\\s*번", "#$1"], ["(\\d+)\\s*명", "$1"], ["(\\d+)\\s*개", "$1"], ["(\\d+)\\s*초", "$1 s"], ["(\\d+)\\s*대\\s*(\\d+)", "$1 vs $2"]].map(function(r){ return [new RegExp(r[0],'g'), r[1]]; });
+  var LONG=P.filter(function(p){ return p[0].length>=8 || /\d/.test(p[0]); }), SHORT=P.filter(function(p){ return !(p[0].length>=8 || /\d/.test(p[0])); });
+  function rep(s,list){ for(var i=0;i<list.length;i++){ if(s.indexOf(list[i][0])>=0) s=s.split(list[i][0]).join(list[i][1]); } return s; }
+  function tr(s){
+    if(L!=='en'||!s||!KR.test(s)) return s;
+    var t=s.trim(); if(Object.prototype.hasOwnProperty.call(EX,t)) return s.replace(t,EX[t]);
+    s=rep(s,LONG); if(!KR.test(s)) return s;
+    for(var i=0;i<RX.length;i++) s=s.replace(RX[i][0],RX[i][1]);
+    return rep(s,SHORT);
+  }
+  window.__tr=tr;
+  document.addEventListener('DOMContentLoaded',function(){ var ls=document.getElementById('langSel'); if(ls) ls.value=L; });
+  if(L!=='en') return;
+  document.documentElement.lang='en';
+  var ATTR=['title','placeholder','aria-label'];
+  function walk(n){
+    if(n.nodeType===3){ var v=n.nodeValue; if(KR.test(v)){ var w=tr(v); if(w!==v) n.nodeValue=w; } return; }
+    if(n.nodeType!==1) return;
+    var tag=n.tagName; if(tag==='SCRIPT'||tag==='STYLE') return;
+    for(var a=0;a<ATTR.length;a++){ var x=n.getAttribute(ATTR[a]); if(x&&KR.test(x)) n.setAttribute(ATTR[a],tr(x)); }
+    for(var c=n.firstChild;c;c=c.nextSibling) walk(c);
+  }
+  function start(){
+    document.title=tr(document.title); walk(document.body);
+    new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i];
+      if(m.type==='characterData') walk(m.target);
+      else if(m.type==='attributes') walk(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++) walk(m.addedNodes[j]); } })
+      .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
 <script type="importmap">
 {"imports":{"three":"../../vendor/three/build/three.module.js","three/addons/":"../../vendor/three/examples/jsm/","cannon-es":"../../vendor/cannon-es/cannon-es.js"}}
 </script>
@@ -109,6 +158,7 @@ body.client #tab-game input, body.client #tab-game select, body.client #tab-game
 <div id="app">
   <div id="view" tabindex="0">
     <div id="hud">
+      <div class="org"><img id="orgLogo" alt="" src="logos/irea.png"></div>
       <div class="tm tA" id="scA">0</div>
       <div class="mid"><div class="clock" id="clock">2:00</div><div class="per" id="per">전반</div></div>
       <div class="tm tB" id="scB">0</div>
@@ -126,6 +176,8 @@ body.client #tab-game input, body.client #tab-game select, body.client #tab-game
     </div>
     <div id="dropHint">여기에 LDR / MPD / STL 파일을 놓으세요</div>
     <div id="overlay"><div class="card">
+      <div class="langsw" style="float:right;display:flex;gap:4px"><button class="btn" type="button" onclick="event.stopPropagation();window.__setLang('ko')">한국어</button><button class="btn" type="button" onclick="event.stopPropagation();window.__setLang('en')">English</button></div>
+      <div class="logos"><img src="logos/irea.png" alt="IREA" title="WRL 종목 (MRC 축구 · 로봇배틀 오셀로)"><img src="logos/roborave.png" alt="RoboRAVE" title="로보레이브 SoccerBot RC"></div>
       <h1>대회연습용 조종 시뮬레이터</h1>
       <p>MRC 축구 · 로보레이브 SoccerBot RC · 로봇배틀 오셀로 (worldrobotleague.net 규칙)</p>
       <p>🎮 <b>엑스박스 컨트롤러</b>를 PC에 블루투스로 페어링한 뒤 <b>아무 버튼이나 한 번 누르면</b> 연결됩니다. 내 로봇 1대를 조종하고, 상대 팀과 우리 팀의 나머지 로봇은 AI가 움직입니다.</p>
@@ -139,6 +191,7 @@ body.client #tab-game input, body.client #tab-game select, body.client #tab-game
       <button data-tab="game" class="on">경기</button><button data-tab="robot">로봇 모델</button><button data-tab="ctrl">조작</button><button data-tab="net">온라인</button><button data-tab="rules">규칙</button>
     </div>
     <div class="tab on" id="tab-game">
+      <label class="row"><span>Language / 언어</span><select id="langSel" onchange="window.__setLang(this.value)"><option value="ko">한국어</option><option value="en">English</option></select></label>
       <h3>종목 / 디비전</h3>
       <select id="rsSel" class="wide"></select>
       <div class="note" id="rsNote" style="margin-top:4px"></div>
@@ -374,7 +427,7 @@ const RULESETS = {
   },
   othello2: {
     name:'로봇배틀 오셀로 · 경기장 v2 (2396 × 1196)', type:'othello', variant:'v2', src:'https://worldrobotleague.net/rules/othello/',
-    arenaL:2.396, arenaW:1.196, frame:0.030, platformH:0.30, mirror:true, coneTip:true,
+    arenaL:2.396, arenaW:1.196, frame:0.030, platformH:0.30, mirror:true, coneTip:false, coneTurn:true,
     robot:{max:[0.20,0.20,0.20],def:[0.20,0.20,0.20],mass:0.5,v:0.49,turn:5.5,acc:4,tol:0.005},
     teamSize:1, teamOpts:[1,2], halves:1, halfLen:120, goldenLen:60, called:11,
     rules:[
@@ -384,9 +437,10 @@ const RULESETS = {
       '진영 막대: 20 × 498 mm 바닥 표시, 원판 바깥쪽 (중앙선에서 300~320 mm)',
       '가운데 판 20 × 120 mm (빨강/파랑 양면), 중앙에 세워져 있음',
       '스타트 박스 250 × 250 mm (중앙선에서 734 mm), 스타트 타깃 원 진영마다 3개 (뒤쪽 가장자리 가운데 · 위 · 아래)',
+      '상대 로봇을 경기장 밖으로 밀어내면 민 팀 실격',
       '그 밖의 규칙(11개 블록, 2분, 콜드게임, 골든포인트, 링아웃, 스탠딩다운)은 경기장 v1과 같음',
     ],
-    sim:['도면 PDF(2026_RRK_Othello_Arena_2396x1196)에서 치수를 그대로 가져옴','진영 막대는 바닥에 칠한 표시 (턱 없음)','경기장 높이 30 cm(링아웃 가능), 바깥 테두리 30 mm도 바닥면으로 가정','스타트 타깃(콘): 1:1은 가운데 원, 2:2는 위·아래 원. 넘어뜨리거나 떨어뜨리면 제거','2:2는 스타트 박스 위·아래로 나란히 출발'],
+    sim:['도면 PDF(2026_RRK_Othello_Arena_2396x1196)에서 치수를 그대로 가져옴','진영 막대는 바닥에 칠한 표시 (턱 없음)','경기장 높이 30 cm(링아웃 가능), 바깥 테두리 30 mm도 바닥면으로 가정','스타트 타깃(콘): 1:1은 가운데 원, 2:2는 위·아래 원. 시작하면 180° 돌아 로봇 앞쪽으로 밀어 경기장 밖으로 떨어뜨려야 제거 (넘어지기만 하면 미제거 · 뒤로 밀거나 돌지 않고 떨어뜨리면 콘을 다시 놓음)','2:2는 스타트 박스 위·아래로 나란히 출발'],
   },
   othello: {
     name:'로봇배틀 오셀로 · 경기장 v1 (팔각)', type:'othello', src:'https://worldrobotleague.net/rules/othello/',
@@ -406,6 +460,7 @@ const RULESETS = {
       '색에 관계없이 모든 오셀로 판을 뒤집을 수 있음 · 판은 가벼워(원판 25 g, 가운데 판 30 g) 로봇으로 쉽게 밀림',
       '스탠딩다운: 5초 넘게 멈추면 선언, 5카운트 안에 회복 못 하면 KO패 (2:2 제외)',
       '상대 로봇 밀기·잡기·당기기·들기·뒤집기 금지, 회전·드럼형 무기 금지 · 이동 중 기본 블로킹은 허용',
+      '상대 로봇을 경기장 밖으로 밀어내면 민 팀 실격',
       '경고: 첫 번째는 구두, 이후 누적마다 상대 1점',
     ],
     sim:['스타트 타깃(콘)은 시작 위치 뒤 경기장 가장자리 원 안에 놓이며, 로봇이 회전해 쳐서 경기장 밖으로 떨어뜨려야 제거됨 (넘어지기만 하면 미제거 — 밀어서 떨어뜨리기 가능)','뒤집는 기구는 규정에 없어 로봇 앞 10 cm 이내 블록을 액션 버튼(A/Space)으로 뒤집는 방식','블록은 처음에 각 진영 팀 색, 중앙 블록은 중립(흰색)','"자기 블록 낙하": 내 색 블록을 내 로봇이 마지막으로 건드려 떨어뜨린 경우로 해석','경기장 패널 5+4장 → 한 변 66 cm 팔각형(폭 198 cm)으로 환산'],
@@ -458,6 +513,22 @@ function canvasTex(wm, hm, draw, maxPx=2048){
   const s = maxPx/Math.max(wm,hm); const c=document.createElement('canvas'); c.width=Math.round(wm*s); c.height=Math.round(hm*s);
   const g=c.getContext('2d'); g.scale(s,s); draw(g,s); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t;
 }
+// 주최 로고: WRL 종목(MRC 축구·로봇배틀 오셀로) = IREA, 로보레이브 종목 = RoboRAVE
+const ORG_LOGO={irea:'logos/irea.png', roborave:'logos/roborave.png'};
+const orgOf = () => (RSKEY==='roborave' ? 'roborave' : 'irea');
+const logoImgs={};
+function logoImg(org){ if(!logoImgs[org]){ const im=new Image(); im.src=ORG_LOGO[org]; logoImgs[org]=im; } return logoImgs[org]; }
+function setOrgLogo(){ const el=document.getElementById('orgLogo'); if(el){ el.src=ORG_LOGO[orgOf()]; el.alt=orgOf()==='roborave'?'RoboRAVE':'IREA'; } }
+// 흰 판 위에 로고를 그린 패널 (w × h m). 그림이 늦게 불러와지면 다시 그림
+function logoPanel(w,h,parent=fieldGroup){ const org=orgOf(), im=logoImg(org);
+  const tex=canvasTex(w,h,(c)=>{}, 1024); const cv=tex.image, g=cv.getContext('2d');
+  const draw=()=>{ g.setTransform(1,0,0,1,0,0); g.fillStyle='#ffffff'; g.fillRect(0,0,cv.width,cv.height);
+    if(im.naturalWidth){ const pad=0.08*Math.min(cv.width,cv.height); const sc=Math.min((cv.width-2*pad)/im.naturalWidth,(cv.height-2*pad)/im.naturalHeight);
+      const iw=im.naturalWidth*sc, ih=im.naturalHeight*sc; g.drawImage(im,(cv.width-iw)/2,(cv.height-ih)/2,iw,ih); } tex.needsUpdate=true; };
+  draw(); if(!im.complete || !im.naturalWidth) im.addEventListener('load',draw,{once:true});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshStandardMaterial({map:tex,roughness:0.7}));
+  m.receiveShadow=true; parent.add(m); return m; }
+const logoAspect = () => (orgOf()==='roborave' ? 926/248 : 362/160);
 function addBox(w,h,d,color,x,y,z,parent=fieldGroup,opts={}){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshStandardMaterial({color,roughness:0.8,...opts}));
   m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
@@ -465,7 +536,7 @@ function addBox(w,h,d,color,x,y,z,parent=fieldGroup,opts={}){
 function seg(ax,az,bx,bz,o={}){ return {ax,az,bx,bz,wt:o.wt??0.008, ...o}; }
 
 function buildField(){
-  scene.remove(fieldGroup); fieldGroup=new THREE.Group(); scene.add(fieldGroup);
+  scene.remove(fieldGroup); fieldGroup=new THREE.Group(); scene.add(fieldGroup); setOrgLogo();
   if(RS.type==='othello') return buildOthello();
   const L=RS.L, W=RS.W, g=RS.goal, hw=W/2, hl=L/2;
   const oL = Math.max(RS.outerL||L+0.06, L+2*g.d+0.1), oW = Math.max(RS.outerW||W+0.06, W+0.06);
@@ -523,6 +594,10 @@ function buildField(){
     F.walls.push(seg(-oL/2-0.02,s*(oW/2+0.01),oL/2+0.02,s*(oW/2+0.01),{wt:0.01,outer:true,h:0.4})); F.walls.push(seg(s*(oL/2+0.01),-oW/2-0.02,s*(oL/2+0.01),oW/2+0.02,{wt:0.01,outer:true,h:0.4})); }
   // 골대
   for(const s of [-1,1]) buildGoal(s);
+  // 광고판: 양쪽 사이드라인 바깥에 주최 로고 (WRL 종목 IREA · 로보레이브 RoboRAVE)
+  { const bh=Math.min(0.2,Math.max(0.08,W*0.1)), bw=bh*logoAspect(), n=Math.max(1,Math.min(3,Math.floor(L/(bw*1.6))));
+    for(const s of [-1,1]) for(let i=0;i<n;i++){ const x=(i-(n-1)/2)*(L/n);
+      const p=logoPanel(bw,bh); p.position.set(x, bh/2*Math.cos(0.35)+0.005, s*(oW/2+0.03+bh/2*Math.sin(0.35))); p.rotation.order='YXZ'; p.rotation.y = s>0?Math.PI:0; p.rotation.x=-0.35; } }
   F.kickPts = null;
   setLights(Math.max(oL,oW));
   buildPhysicsField();
@@ -569,6 +644,10 @@ function buildOthello(){
   });
   const top=new THREE.Mesh(new THREE.PlaneGeometry(A,A), new THREE.MeshStandardMaterial({map:tex,roughness:0.6,transparent:true,alphaTest:0.01}));
   top.rotation.x=-Math.PI/2; top.position.y=0.0005; top.receiveShadow=true; fieldGroup.add(top);
+  // 경기장 옆면(곧은 변 4곳)에 IREA 로고
+  { const h=H*0.62, w=Math.min(A/3*0.9, h*logoAspect()), hh=w/logoAspect();
+    for(const s of [-1,1]){ let p=logoPanel(w,hh); p.position.set(0,-H/2,s*(A/2+0.002)); p.rotation.y= s>0?0:Math.PI;
+      p=logoPanel(w,hh); p.position.set(s*(A/2+0.002),-H/2,0); p.rotation.y= s>0?Math.PI/2:-Math.PI/2; } }
   setLights(A*1.3);
   buildPhysicsField();
 }
@@ -601,6 +680,10 @@ function buildOthelloV2(){
   },4096);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(Lx,Lz), new THREE.MeshStandardMaterial({map:tex,roughness:0.6}));
   top.rotation.x=-Math.PI/2; top.position.y=0.0005; top.receiveShadow=true; fieldGroup.add(top);
+  // 경기장 옆면에 IREA 로고 (긴 변 2곳씩 · 짧은 변 1곳씩)
+  { const hh=H*0.6, w=hh*logoAspect();
+    for(const s of [-1,1]){ for(const x of [-Lx/4,Lx/4]){ const p=logoPanel(w,hh); p.position.set(x,-H/2,s*(hz+0.002)); p.rotation.y= s>0?0:Math.PI; }
+      const ws=Math.min(Lz*0.8,w), p=logoPanel(ws,ws/logoAspect()); p.position.set(s*(hx+0.002),-H/2,0); p.rotation.y= s>0?Math.PI/2:-Math.PI/2; } }
   // 진영 막대: 바닥에 칠한 표시 (턱 없음)
   setLights(Lx*1.1);
   buildPhysicsField();
@@ -613,7 +696,7 @@ function inPoly(x,z,poly){ // 볼록 다각형 내부까지 거리(+ 안쪽)
     const d=(x-ax)*nx+(z-az)*nz; m=Math.min(m,d); } return m; }
 
 /* ===================== 물리엔진 (cannon-es) ===================== */
-let world=null; const MAT={}; const MU_PLATE=0.3; // 오셀로 판-바닥 마찰계수
+let simClock=0; let world=null; const MAT={}; const MU_PLATE=0.3; // 오셀로 판-바닥 마찰계수
 function newWorld(){
   world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.81,0)});
   world.broadphase=new CANNON.SAPBroadphase(world); world.allowSleep=false;
@@ -820,7 +903,7 @@ function defaultRobotMesh(L,W,H,color){
 }
 function labelSprite(text,color){
   const c=document.createElement('canvas'); c.width=128; c.height=64; const x=c.getContext('2d');
-  x.fillStyle=color; x.beginPath(); x.roundRect(4,4,120,56,14); x.fill(); x.fillStyle='#fff'; x.font='bold 40px system-ui'; x.textAlign='center'; x.textBaseline='middle'; text=window.WRL_I18N?WRL_I18N.T(text):text; let fs=40; while(fs>14&&x.measureText(text).width>112){fs-=2;x.font='bold '+fs+'px system-ui';} x.fillText(text,64,34);
+  x.fillStyle=color; x.beginPath(); x.roundRect(4,4,120,56,14); x.fill(); x.fillStyle='#fff'; x.font='bold 40px system-ui'; x.textAlign='center'; x.textBaseline='middle'; text=window.__tr?window.__tr(text):text; text=window.WRL_I18N?WRL_I18N.T(text):text; let fs=40; while(fs>14&&x.measureText(text).width>112){fs-=2;x.font='bold '+fs+'px system-ui';} x.fillText(text,64,34);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true})); s.renderOrder=10; return s;
 }
 
@@ -842,7 +925,15 @@ function makeRobot(team, idx){
   r.body=new CANNON.Body({mass:r.mass,material:MAT.robot,linearDamping:0.05,angularDamping:0.1});
   r.shapeBox=chamferBox(r.hl,r.H/2,r.hw); { const c=Math.min(r.hl,r.hw)*0.3, R=Math.max(Math.hypot(r.hl,r.hw-c),Math.hypot(r.hl-c,r.hw)); r.spinR=R; r.shapeCyl=new CANNON.Cylinder(R,R,r.H,20); } r.shapeNow='box'; r.wallT=0; r.spinHold=0;
   r.body.addShape(r.shapeBox);
-  r.body.angularFactor.set(0,1,0); r.body.userData={kind:'robot',ent:r}; world.addBody(r.body);
+  r.body.angularFactor.set(0,1,0);
+  // 축구: 로봇은 바닥에서 뜨지 않음. (공이 앞면을 타고 구르는 마찰이 로봇을 들어 올려 공이 로봇 아래로 들어가던 문제) 오셀로는 경기장 밖으로 떨어져야 하므로 그대로 둠
+  if(RS.type==='soccer') r.body.linearFactor.set(1,0,1);
+  r.body.userData={kind:'robot',ent:r}; world.addBody(r.body);
+  // 상대 로봇과 부딪힌 기록: 누가 밀었는지(상대가 나를 향해 더 빨리 다가왔는지)
+  r.body.addEventListener('collide',e=>{ const u=e.body&&e.body.userData; if(!u||u.kind!=='robot'||u.ent.team===r.team) return; const o=u.ent;
+    const dx=r.x-o.x, dz=r.z-o.z, d=Math.hypot(dx,dz)||1, nx=dx/d, nz=dz/d;
+    const oTo=o.body.velocity.x*nx+o.body.velocity.z*nz, rTo=-(r.body.velocity.x*nx+r.body.velocity.z*nz);
+    r.hitBy=o; r.hitT=simClock; r.hitAgg=oTo-rTo; });
   r.visRoot=new THREE.Group(); r.visRoot.position.y=-r.H/2; r.visRoot.add(vis.object); r.mesh.add(r.visRoot);
   r.armAng=0; r.flipState=0; r.flipTgt=0; r.flipHold=null; r.flipFired=false;
   if(vis.flip){ r.flipNode=vis.object.getObjectByName('flipPivot'); r.flipBase=vis.flip.theta0; r.flipReach=Math.max(0.03,vis.reach); }
@@ -945,13 +1036,13 @@ function placeOthello(){
     list.forEach((r,i)=>{ let z = list.length>1 ? (i? -0.2:0.2) : 0;
       // 콘: 시작 위치 뒤쪽 경기장 가장자리(지정 원)에 놓임 → 로봇이 회전해서 쳐 떨어뜨려야 함
       const CR=0.04, edgeX=F.A/2; let cx=-ad*(edgeX-CR-0.006), cz=z;
-      let x=-ad*(edgeX-0.006-2*CR-0.018-r.hl);
+      let x=-ad*(edgeX-0.006-2*CR-0.08-r.hl);   // 로봇 뒤와 콘 사이 8 cm
       if(RS.variant==='v2'){ // 스타트 박스 중심 · 지정 원
         x=-ad*V2.boxX; z = list.length>1 ? (i? -1:1)*(r.hw+0.012) : 0;
         const cp = list.length>1 ? (i? V2.cones.top : V2.cones.bot) : V2.cones.mid; cx=-ad*cp[0]; cz=cp[1]; }
-      Object.assign(r,{x,z,th:ad>0?0:Math.PI,vx:0,vz:0,w:0,out:false,fallT:0,coneDone:!S.strict,idleT:0,sdT:0,spinT:0});
+      Object.assign(r,{x,z,th:ad>0?0:Math.PI,th0:ad>0?0:Math.PI,vx:0,vz:0,w:0,out:false,fallT:0,coneDone:!S.strict,hitBy:null,idleT:0,sdT:0,spinT:0});
       r.body.angularFactor.set(0,1,0); teleport(r.body,x,r.H/2+0.001,z,r.th);
-      if(S.strict){ const c={x:cx,z:cz,vx:0,vz:0,r:CR,m:0.005,team:t,robot:r,tip:0,tipped:false,out:false,fallT:0,
+      if(S.strict){ const c={x:cx,z:cz,x0:cx,z0:cz,vx:0,vz:0,r:CR,m:0.005,team:t,robot:r,tip:0,tipped:false,out:false,fallT:0,
           mesh:new THREE.Group()};
         const cm=new THREE.Mesh(new THREE.ConeGeometry(CR,0.08,24),new THREE.MeshStandardMaterial({color:'#ffd400',roughness:0.6})); cm.castShadow=true; c.mesh.add(cm);
         const ring=new THREE.Mesh(new THREE.RingGeometry(0.05,0.056,32),new THREE.MeshBasicMaterial({color:'#333',side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; ring.position.set(cx,0.001,cz); dynGroup.add(ring); c.ring=ring; if(RS.variant==='v2') ring.visible=false;
@@ -1216,6 +1307,8 @@ const clampX=x=>clamp(x,-RS.L/2-0.05,RS.L/2+0.05), clampZ=z=>clamp(z,-RS.W/2+0.0
 function plateDanger(r,dir){ const {f}=obbAxes(r);
   for(const b of blocks){ if(b.out) continue; const [lx,ly]=toLocal(r,b.x,b.z); const ax=lx*dir;
     if(ax>r.hl-0.02 && ax<r.hl+0.16 && Math.abs(ly)<r.hw+0.05){ const px=b.x+f[0]*dir*0.16, pz=b.z+f[1]*dir*0.16; if(inPoly(px,pz,F.poly)<0.07) return true; } }
+  for(const o of robots){ if(o===r || o.out) continue; const [lx,ly]=toLocal(r,o.x,o.z); const ax=lx*dir;   // 다른 로봇을 가장자리로 밀지 않기 (밀어내면 실격)
+    if(ax>0 && ax<r.hl+o.hl+0.12 && Math.abs(ly)<r.hw+o.hw){ const px=o.x+f[0]*dir*0.15, pz=o.z+f[1]*dir*0.15; if(inPoly(px,pz,F.poly)<Math.max(o.hl,o.hw)+0.03) return true; } }
   return false; }
 function aiOthello(r, skill, dt){
   aiOthelloCore(r,skill,dt);
@@ -1237,7 +1330,9 @@ function aiOthelloCore(r, skill, dt){
   if(Math.abs(r.cmd.f)>0.12 && sp<0.03){ r.stuckT+=dt; if(r.stuckT>1.0){ r.unstick=0.6; r.unstickDir=Math.random()<0.5?-1:1; r.stuckT=0; r.ban=r.tgt; r.banT=2.5; } } else r.stuckT=Math.max(0,r.stuckT-dt);
   r.banT=Math.max(0,(r.banT||0)-dt); r.tgtT=(r.tgtT||0)+dt;
   const cone=cones.find(c=>c.robot===r && !c.out);
-  if(cone && RS.variant==='v2'){ steer(r,cone.x,cone.z,{speed:0.55*skill,reverseOK:true,arrive:0.05}); return; }   // v2: 뒤쪽 지정 원의 콘까지 가서 쓰러뜨림
+  if(cone && RS.variant==='v2'){   // v2: 제자리에서 180° 돌아 앞쪽으로 콘을 경기장 밖으로 밀어냄
+    if(Math.cos(r.th-(r.th0+Math.PI))<0.95){ r.cmd.f=0; r.cmd.t=0.6+0.4*skill; return; }
+    const ox=Math.sign(cone.x)||1; steer(r,ox*(F.A/2-r.hl-0.005),cone.z,{speed:0.45*skill,reverseOK:false,arrive:0.01}); return; }
   if(cone){ r.spinT=(r.spinT||0)+dt;
     if(r.spinT<2.5){ r.cmd.f=0; r.cmd.t=(cone.z>=r.z?1:-1)*(0.6+0.4*skill); return; }
     const ox=Math.sign(cone.x)||1; steer(r,cone.x+ox*0.15,cone.z,{speed:0.5*skill,reverseOK:true,arrive:0.1}); if(r.spinT>5) r.spinT=0; return; }
@@ -1353,7 +1448,9 @@ function bladeRide(){
       const h=Math.min(RIDE_MAX, r.bladeSlope*(r.bladeXT-Math.max(xr,r.bladeX0))); const al=Math.asin(clamp(h/(2*R),0,0.9));
       const s=Math.sign(upv.y)||1; const yaw=r.th;
       const qy=new CANNON.Quaternion().setFromAxisAngle(new CANNON.Vec3(0,1,0), b.board?yaw:Math.atan2(-f[1],f[0]));
-      const flipQ = s>0 ? new CANNON.Quaternion() : new CANNON.Quaternion().setFromAxisAngle(new CANNON.Vec3(1,0,0),Math.PI);
+      // 아랫면이 위를 보던 판은 뒤집힌 채로 유지. 원판의 면 방향은 로컬 y → x축 180°, 가운데 네모판의 면 방향은 로컬 x → z축 180°
+      // (네모판을 x축으로 돌리면 면 방향이 그대로라, 날 위에 올라타는 순간 뒤집히지 않았는데 색이 바뀌던 문제)
+      const flipQ = s>0 ? new CANNON.Quaternion() : new CANNON.Quaternion().setFromAxisAngle(b.board?new CANNON.Vec3(0,0,1):new CANNON.Vec3(1,0,0),Math.PI);
       const boardQ = b.board ? new CANNON.Quaternion().setFromAxisAngle(new CANNON.Vec3(0,0,1),Math.PI/2) : new CANNON.Quaternion();
       const tilt=new CANNON.Quaternion().setFromAxisAngle(new CANNON.Vec3(f[1],0,-f[0]), al);
       B.quaternion.copy(tilt.mult(qy.mult(boardQ.mult(flipQ)))); B.quaternion.normalize();
@@ -1404,7 +1501,7 @@ function physicsStep(dt){
       // 구름 저항
       if(ball.body.position.y<ball.r*1.05 && sp>0){ const dec=RS.ball.c*dt; const k=Math.max(0,sp-dec)/sp; v.x*=k; v.z*=k; } } }
   if(blocks.length||cones.length) plateFriction(dt);
-  world.step(dt);
+  world.step(dt); simClock+=dt;
   if(blocks.length) bladeRide();
   // 벽·로봇에 막혀 회전이 안 되면 모자란 회전만큼 직접 돌림 → 다음 스텝에서 충돌이 로봇을 밀어냄 (벽에 붙어도 제자리 회전 가능)
   for(const r of robots){ if(r.out || !r.wCmd) continue; const b=r.body; const def=r.wCmd-b.angularVelocity.y;
@@ -1474,7 +1571,13 @@ function soccerChecks(dt){
 const ARM_T=0.16, FLIP_SPEED=1000;   // 플리퍼 모터 최고 속도 (°/s)
 function othelloChecks(dt){
   for(const c of cones){ if(c.out) continue; const tilted = RS.coneTip && c.body.quaternion.vmult(new CANNON.Vec3(0,1,0)).y<0.5;
-    if(c.y<-0.03 || tilted){ c.out=true; c.robot.coneDone=true;
+    if(c.y<-0.03 || tilted){
+      // v2: 시작 후 180° 돌아 로봇 앞쪽(플리퍼)으로 밀어 떨어뜨려야 인정. 뒤로 밀거나 옆으로 쳐서 떨어뜨리면 콘을 지정 원에 다시 놓음
+      if(RS.coneTurn && !tilted && Math.cos(c.robot.th-(c.robot.th0+Math.PI))<0.26){
+        teleport(c.body,c.x0,0.0402,c.z0); c.body.velocity.set(0,0,0); c.body.angularVelocity.set(0,0,0); syncEnt(c);
+        if(c.team===S.myTeam){ banner('180° 돌아서 로봇 앞쪽으로 콘을 밀어내세요 — 콘을 다시 놓습니다',1.8); rumble(0.2,0.2,80); }
+        continue; }
+      c.out=true; c.robot.coneDone=true;
       if(c.team===S.myTeam){ banner('스타트 타깃 제거 ✓',0.9); rumble(0.3,0.3,120); } } }
   // 블록 방향 → 소유 팀 (윗면 색)
   for(const b of blocks){ if(b.out) continue; const up=b.body.quaternion.vmult(b.board?new CANNON.Vec3(1,0,0):new CANNON.Vec3(0,1,0)).y;
@@ -1511,6 +1614,9 @@ function othelloChecks(dt){
     if(inPoly(r.x,r.z,F.poly)<0) r.body.angularFactor.set(1,1,1);
     if(r.y<r.H/2-0.06){ r.out=true; banner('로봇 낙하! '+TEAMNAME[r.team]+' '+(r.idx+1)+'번',2); beep(300,0.5,0.06);
       rumbleFor(r,1,1,500);
+      // 상대 로봇을 밀어내 떨어뜨리면 민 팀 실격
+      const pusher = (r.hitBy && simClock-r.hitT<1.5 && r.hitAgg>0.02 && !r.hitBy.out) ? r.hitBy : null;
+      if(pusher && G.phase==='play') return finish(1-pusher.team,'상대 로봇 밀어내기 — '+TEAMNAME[pusher.team]+' 실격');
       if(S.strict || robots.filter(o=>o.team===r.team && !o.out).length===0) return finish(1-r.team,'로봇 낙하 — '+TEAMNAME[r.team]+' 패배');
       if(r.team===S.myTeam && r.idx===S.myRobot) switchRobot(1); } }
   for(const b of blocks){ if(b.out) continue; if(b.y<-0.04){ b.out=true;
@@ -1632,7 +1738,7 @@ function updateHUD(){
   const me=robots.find(r=>controller(r)==='me');
   let side=`<b>${RS.name}</b><br>나: ${TEAMNAME[S.myTeam]} ${S.myRobot+1}번 · 상대 ${S.oppMode==='ai'?'AI':'정지'} · 팀원 ${S.mateMode==='ai'?'AI':'정지'}`;
   if(me) side+=`<br>속도 ${Math.hypot(me.vx,me.vz).toFixed(2)} m/s`+(me.cmd.wheel?` · 파워 ${me.mrcPower}`:'')+(me.cmd.estop?' <span class="warn"><b>■ 비상정지</b></span>':'');
-  if(RS.type==='othello' && S.strict){ const c=cones.filter(c=>c.team===S.myTeam && !c.out).length; if(c) side+= RS.variant==='v2' ? '<br><span class="warn">⚠ 먼저 뒤쪽 지정 원의 노란 콘(스타트 타깃)을 쓰러뜨리세요</span>' : '<br><span class="warn">⚠ 제자리 회전으로 뒤쪽 노란 콘(스타트 타깃)을 경기장 밖으로 떨어뜨리세요</span>'; }
+  if(RS.type==='othello' && S.strict){ const c=cones.filter(c=>c.team===S.myTeam && !c.out).length; if(c) side+= RS.variant==='v2' ? '<br><span class="warn">⚠ 180° 돌아서 뒤쪽 노란 콘(스타트 타깃)을 경기장 밖으로 밀어내세요</span>' : '<br><span class="warn">⚠ 제자리 회전으로 뒤쪽 노란 콘(스타트 타깃)을 경기장 밖으로 떨어뜨리세요</span>'; }
   if(G.five>0.5) side+=`<br><span class="warn">5초 룰 ${(5-G.five).toFixed(1)}</span>`;
   if(G.phase==='end' && G.endMsg) side+=`<br><span class="ok">${G.endMsg}</span>`;
   $('#side').innerHTML=side;
@@ -2006,7 +2112,7 @@ $('#padSel').addEventListener('change',e=>{ padPick=+e.target.value; padPrev=[];
 $('#padTest').addEventListener('click',()=>{ if(!getPad()) return banner(S.padOn?'컨트롤러가 아직 없습니다':'먼저 컨트롤러 연결을 켜세요',1.2); rumble(0.8,1,400); });
 try{ if(localStorage.getItem('sim.padOn')==='1'){ S.padOn=true; for(const id of ['#padOn','#padOn0','#padOn2']) $(id).checked=true; } }catch(e){}
 // 디버그/테스트용 훅
-window.__sim={THREE,contacts:()=>world.contacts,teleportRobot(r,x,z,th){ teleport(r.body,x,r.H/2+0.001,z,th); r.th=th; },advance(sec){ for(let i=0;i<sec/DT;i++){ pollInput(); ruleStep(DT); physicsStep(DT);} syncVisuals(0.016); },G,S,get robots(){return robots;},get ball(){return ball;},get blocks(){return blocks;},applyRS,setupMatch,importModel,setCam,models,camera,controls,get F(){return F;}};
+window.__sim={THREE,contacts:()=>world.contacts,get cones(){return cones;},teleportRobot(r,x,z,th){ teleport(r.body,x,r.H/2+0.001,z,th); r.th=th; },advance(sec){ for(let i=0;i<sec/DT;i++){ pollInput(); ruleStep(DT); physicsStep(DT);} syncVisuals(0.016); },G,S,get robots(){return robots;},get ball(){return ball;},get blocks(){return blocks;},applyRS,setupMatch,importModel,setCam,models,camera,controls,get F(){return F;}};
 
 loadBuiltinLib(); libStatus();
 if(window.DEFAULT_ROBOTS && window.DEFAULT_ROBOTS.othello){ const dr=window.DEFAULT_ROBOTS.othello; const tpl={name:dr.name,kind:'ldraw',yaw:0,text:dr.text};
@@ -2014,7 +2120,10 @@ if(window.DEFAULT_ROBOTS && window.DEFAULT_ROBOTS.othello){ const dr=window.DEFA
 if(IS_SPECTATOR){ document.body.classList.add('spectator'); $('#overlay').style.display='none'; document.title='📺 중계 — 대회연습용 조종 시뮬레이터';
   const id=Math.random().toString(36).slice(2); const hi=()=>BC.ch&&BC.ch.postMessage({type:'spectate',id}); hi(); setTimeout(()=>{ if(NET.role!=='spectator') hi(); },800);
   window.addEventListener('beforeunload',()=>{ try{ BC.ch.postMessage({type:'bye',id}); }catch(e){} }); }
-fillRS(); applyRS('mrc_open'); G.phase='idle'; setCam('behind'); resize();
+// 바로 가기 링크: ?rs=<종목 키> (예: ?rs=othello2 → 로봇배틀 오셀로 경기장 v2). 없거나 모르는 키면 MRC 오픈으로 시작
+const START_RS=(()=>{ try{ const q=new URLSearchParams(location.search); let k=(q.get('rs')||q.get('game')||'').trim();
+  k=({othello_v2:'othello2','othello-v2':'othello2',v2:'othello2',othello_v1:'othello'})[k]||k; return RULESETS[k]?k:'mrc_open'; }catch(e){ return 'mrc_open'; } })();
+fillRS(); applyRS(START_RS); $('#rsSel').value=START_RS; G.phase='idle'; setCam('behind'); resize();
 requestAnimationFrame(frame);
 </script>
 <script type="module" src="embed.js"></script>
